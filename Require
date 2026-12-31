@@ -10,7 +10,7 @@ if not getgenv then
 	end
 end
 
-const Cache = {}
+getgenv().Modules = {}
 
 const File = loadstring(httpget('https://raw.githubusercontent.com/tomdagoat-bot/File/refs/heads/main/require'))()
 const Version = httpget('https://raw.githubusercontent.com/tomdagoat-bot/New-Generation/refs/heads/main/Version')
@@ -21,20 +21,20 @@ getgenv().Require = function(Path : string,URL : string)
 	if File.Read('Version.txt','GerpUI') ~= Version then
 		File.Write(Version,'Version.txt','GerpUI')
 	elseif const Data = File.Read(Location,'GerpUI') then
-    Cache[Path] = loadstring(Data)()
+    getgenv().Modules[Path] = loadstring(Data)()
 	end
 	
-	if const Data = Cache[Path] then
-		return Date
-	else
+  if not getgenv().Modules[Path] then
 		const Data = httpget(URL or `https://raw.githubusercontent.com/tomdagoat-bot/New-Generation/refs/heads/Utils/{Path}`)
 		
 		File.Remove(Location,'GerpUI')
 		File.Write(Data,Location,'GerpUI')
 		
-		Cache[Path] = loadstring(Data)()
+    const Module = loadstring(Data)()
 
-    return Cache[Path]
+		getgenv().Modules[Path] = Module
+
+    return getgenv().Modules[Path] = Module
 	end
 end
 
