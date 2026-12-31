@@ -1,3 +1,4 @@
+
 if not httpget then
 	httpget = function(url) : string
 		return game:HttpGet(url)
@@ -10,32 +11,38 @@ if not getgenv then
 	end
 end
 
-getgenv().Modules = {}
+const Env = getgenv()
+
+Env.Modules = Env.Modules or {}
 
 const File = loadstring(httpget('https://raw.githubusercontent.com/tomdagoat-bot/File/refs/heads/main/require'))()
 const Version = httpget('https://raw.githubusercontent.com/tomdagoat-bot/New-Generation/refs/heads/main/Version')
 
-getgenv().Require = function(Path : string,URL : string)
-  const Location = `{Path}.luau`
-
-	if File.Read('Version.txt','GerpUI') ~= Version then
-		File.Write(Version,'Version.txt','GerpUI')
-	elseif const Data = File.Read(Location,'GerpUI') then
-    	getgenv().Modules[Path] = loadstring(Data)()
+Env.Require = function(Path : string,URL : string)
+	if Env.Modules[Path] then
+		return Env.Modules[Path]
 	end
-	
-  if not getgenv().Modules[Path] then
-		const Data = httpget(URL or `https://raw.githubusercontent.com/tomdagoat-bot/New-Generation/refs/heads/Utils/{Path}`)
-		
-		File.Remove(Location,'GerpUI')
-		File.Write(Data,Location,'GerpUI')
-		
-    	const Module = loadstring(Data)()
 
-		getgenv().Modules[Path] = Module
+	const Location = `{Path}.luau`
+	const Stored = File.Read(Location,'GerpUI')
 
-    return getgenv().Modules[Path]
+	if File.Read('Version.txt','GerpUI') == Version and Stored then
+		const Module = loadstring(Stored)()
+
+		Env.Modules[Path] = Module
+		return Module
 	end
+
+	const Data = httpget(URL or `https://raw.githubusercontent.com/tomdagoat-bot/New-Generation/refs/heads/Utils/{Path}`)
+
+	File.Write(Data,Location,'GerpUI')
+	File.Write(Version,'Version.txt','GerpUI')
+
+	const Module = loadstring(Data)()
+
+	Env.Modules[Path] = Module
+
+	return Module
 end
 
-return getgenv().Require
+return Env.Require
