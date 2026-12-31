@@ -4,10 +4,16 @@ if not httpget then
 	end
 end
 
+if not getgenv then
+	getgenv = function()
+		return shared
+	end
+end
+
 const File = loadstring(httpget('https://raw.githubusercontent.com/tomdagoat-bot/File/refs/heads/main/require'))()
 const Version = httpget('https://raw.githubusercontent.com/tomdagoat-bot/New-Generation/refs/heads/main/Version')
 
-return function(Path : string,URL : string)
+getgenv().Require = function(Path : string,URL : string)
 	if const Data = File.Read(Path,'GerpUI') and File.Read('Version','GerpUI') == Version then
 		return Data
 	else
