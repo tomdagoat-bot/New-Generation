@@ -23,7 +23,7 @@ getgenv().Require = function(Path : string,URL : string)
 	elseif const Data = Cache[Path] then
 		return Data
 	else
-		const Data = httpget(URL)
+		const Data = httpget(URL or `https://raw.githubusercontent.com/tomdagoat-bot/New-Generation/refs/heads/Utils/{Path}`)
 		
 		File.Remove(Path,'GerpUI')
 		File.Write(Data,Path,'GerpUI')
@@ -33,3 +33,5 @@ getgenv().Require = function(Path : string,URL : string)
 		return Data
 	end
 end
+
+return getgenv().Require
