@@ -18,10 +18,10 @@ const Version = httpget('https://raw.githubusercontent.com/tomdagoat-bot/New-Gen
 getgenv().Require = function(Path : string,URL : string)
 	if const Data = File.Read(Path,'GerpUI') and File.Read('Version','GerpUI') == Version then
 		Cache[Path] = Data
-		
-		return Data
-	elseif const Data = Cache[Path] then
-		return Data
+	end
+	
+	if const Data = Cache[Path] then
+		return loadstring(Data)()
 	else
 		const Data = httpget(URL or `https://raw.githubusercontent.com/tomdagoat-bot/New-Generation/refs/heads/Utils/{Path}`)
 		
@@ -30,7 +30,7 @@ getgenv().Require = function(Path : string,URL : string)
 		
 		Cache[Path] = Data
 		
-		return Data
+		return loadstring(Data)()
 	end
 end
 
