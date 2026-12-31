@@ -19,7 +19,7 @@ getgenv().Require = function(Path : string,URL : string)
 	Path = `{Path}.luau`
 
 	if File.Read('Version.txt','GerpUI') ~= Version then
-		File.Write(Version,'Version.txt',GerpUI')
+		File.Write(Version,'Version.txt','GerpUI')
 	elseif const Data = File.Read(Path,'GerpUI') then
 		Cache[Path] = loadstring(Data)()
 	end
