@@ -37,3 +37,5 @@ getgenv().Require = function(Path : string,URL : string)
     return Cache[Path]
 	end
 end
+
+return getgenv().Require
