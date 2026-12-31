@@ -21,7 +21,7 @@ getgenv().Require = function(Path : string,URL : string)
 	if File.Read('Version.txt','GerpUI') ~= Version then
 		File.Write(Version,'Version.txt','GerpUI')
 	elseif const Data = File.Read(Location,'GerpUI') then
-    getgenv().Modules[Path] = loadstring(Data)()
+    	getgenv().Modules[Path] = loadstring(Data)()
 	end
 	
   if not getgenv().Modules[Path] then
@@ -30,11 +30,11 @@ getgenv().Require = function(Path : string,URL : string)
 		File.Remove(Location,'GerpUI')
 		File.Write(Data,Location,'GerpUI')
 		
-    const Module = loadstring(Data)()
+    	const Module = loadstring(Data)()
 
 		getgenv().Modules[Path] = Module
 
-    return getgenv().Modules[Path] = Module
+    return getgenv().Modules[Path]
 	end
 end
 
