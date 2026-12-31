@@ -16,19 +16,23 @@ const File = loadstring(httpget('https://raw.githubusercontent.com/tomdagoat-bot
 const Version = httpget('https://raw.githubusercontent.com/tomdagoat-bot/New-Generation/refs/heads/main/Version')
 
 getgenv().Require = function(Path : string,URL : string)
-	if const Data = File.Read(Path,'GerpUI') and File.Read('Version','GerpUI') == Version then
-		Cache[Path] = Data
+	Path = `{Path}.luau`
+
+	if File.Read('Version.txt','GerpUI') ~= Version then
+		File.Write(Version,'Version.txt',GerpUI')
+	elseif const Data = File.Read(Path,'GerpUI') then
+		Cache[Path] = loadstring(Data)()
 	end
 	
 	if const Data = Cache[Path] then
-		return loadstring(Data)()
+		return Date
 	else
 		const Data = httpget(URL or `https://raw.githubusercontent.com/tomdagoat-bot/New-Generation/refs/heads/Utils/{Path}`)
 		
 		File.Remove(Path,'GerpUI')
 		File.Write(Data,Path,'GerpUI')
 		
-		Cache[Path] = Data
+		Cache[Path] = loadstring(Data)()
 		
 		return loadstring(Data)()
 	end
