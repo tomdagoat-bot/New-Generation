@@ -1,0 +1,1477 @@
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+
+if not getgenv then
+	getgenv = function() : {[any] : any & any}
+		return shared
+	end
+end
+
+if not httpget then
+	httpget = function(Url : string) : string
+		return game:HttpGet(Url)
+	end
+end
+
+const FileSystem = loadstring(httpget(
+	'https://raw.githubusercontent.com/tomdagoat-bot/File/refs/heads/main/FileSystem')
+)()
+
+const ClickInfo = TweenInfo.new(.25,Enum.EasingStyle.Linear)
+const TabInfo = TweenInfo.new(.4,Enum.EasingStyle.Linear)
+const ThemeInfo = TweenInfo.new(.5,Enum.EasingStyle.Linear)
+const RiseInfo = TweenInfo.new(.35,Enum.EasingStyle.Linear,Enum.EasingDirection.In)
+const ToggleInfo = TweenInfo.new(.35,Enum.EasingStyle.Sine,Enum.EasingDirection.Out)
+const NotifyInfo = TweenInfo.new(.35,Enum.EasingStyle.Quad,Enum.EasingDirection.In)
+const FillInfo = TweenInfo.new(.15,Enum.EasingStyle.Quad,Enum.EasingDirection.In)
+const WindowInfo = TweenInfo.new(.3,Enum.EasingStyle.Back,Enum.EasingDirection.In)
+
+const ReplicatedStorage = game:GetService('ReplicatedStorage')
+const UserInputService = game:GetService('UserInputService')
+const InsertService = game:GetService('InsertService')
+const RunService = game:GetService('RunService')
+const Players = game:GetService('Players')
+
+const Require = FileSystem.require
+const Repo = 'https://raw.githubusercontent.com/tomdagoat-bot/Utils/refs/heads' -- branch / file
+
+const Visibility = Require(
+	`GerpUI/UI/Visibility.luau`,
+	`{Repo}/UI/Visibility`
+)
+
+const Defaults = Require(
+	`GerpUI/UI/Info.luau`,
+	`{Repo}/UI/Info`
+)
+
+const Class = Require(
+	`GerpUI/Utils/Class.luau`,
+	`{Repo}/main/Class`
+)
+
+const Functions = Require(
+	`GerpUI/Functions.luau`,
+	`{Repo}/Helper/Functions`
+)
+
+const Connect = Require(
+	`GerpUI/Utils/Internal/Connect.luau`,
+	`{Repo}/Internals/Connect`
+)
+
+const Theme = Require(
+	`GerpUI/UI/Theme.luau`,
+	`{Repo}/UI/Theme`
+)
+
+const Sound = Require(
+	`GerpUI/UI/Sound.luau`,
+	`{Repo}/UI/Sound`
+)
+
+const Math = Require(
+	`GerpUI/Utils/Internal/Math.luau`,
+	`{Repo}/Internals/Math`
+)
+
+const Player = Players.LocalPlayer
+const PlayerGui = Player.PlayerGui
+const Mouse = Player:GetMouse()
+
+const Assets = FileSystem.rbxm({
+	path = `GerpUI/Assets.rbxm`,
+	Parent = ReplicatedStorage,
+	Link = 'https://github.com/tomdagoat-bot/New-Generation/raw/refs/heads/GerpUI/Assets.rbxm',
+})
+
+const Objects = Assets:WaitForChild('Objects')
+const Units = Assets:WaitForChild('Units')
+
+const Screen = Assets:WaitForChild('Gui')
+const NotifyUI = Objects:FindFirstChild('Others'):WaitForChild('Notification')
+
+const SectionUI = Units:WaitForChild('Section')
+const TabUI = Units:WaitForChild('Tab')
+
+const AreaUI = Objects:WaitForChild('Area')
+const ToggleUI = Objects:WaitForChild('Check')
+const ButtonUI = Objects:WaitForChild('Button')
+const LabelUI = Objects:WaitForChild('Label')
+const InputUI = Objects:WaitForChild('Input')
+const ProgressUI = Objects:WaitForChild('Progress')
+const SliderUI = Objects:WaitForChild('Slider')
+const ObjectUI = Objects:WaitForChild('Object')
+
+-- [[ Custom Helpers ]] --
+
+const Build_Table = Functions['Re-Build Table']
+const Apply_Properties = Functions['Apply Smart Properties']
+
+const Inputs = {}
+const Origin = CFrame.new(0,0,0)
+
+if not gethui then
+	gethui = function() : StarterGui
+		return PlayerGui
+	end
+end
+
+if not game.GetObjects then
+	game.GetObjects = function(game,Id) : {Instance} 
+		return InsertService:LoadAsset(Id)
+	end
+end
+
+const function Place(Image : ImageLabel?,Clip : CanvasGroup,Corner : Vector2,Size : Vector2)
+	const Area = Clip.AbsoluteSize
+	if Area.X == 0 or Area.Y == 0 then return end
+
+	const Offset = Corner - Clip.AbsolutePosition
+
+	Image.Position = UDim2.fromScale(Offset.X / Area.X,Offset.Y / Area.Y)
+	Image.Size = UDim2.fromScale(Size.X / Area.X,Size.Y / Area.Y)
+end
+
+const function Align(Object : GuiObject?,Alignment : string) : number
+	assert(Object,'Object Argument Is Missing For Align')
+	
+	const Order = Alignment == 'Left' and 0 or Alignment == 'self.Center'
+		and 1 or 2
+	
+	Object.LayoutOrder = Order
+	return Order
+end
+
+const function Bar(Object : Frame,Color : Color3?)
+	if Color then
+		Object:AddTag('Override')
+		Object:SetAttribute('BackgroundColor3',Color)
+	end
+	
+	return Object
+end
+
+const function Icon(Object : ImageLabel,Info : typeof(Defaults.Icon),Alignment : boolean)
+	Info = Build_Table(Defaults.Icon,Info)
+	
+	Apply_Properties(Object,Info)
+	
+	local Corner = Object:FindFirstChildOfClass('UICorner')
+	
+	if not Corner then
+		Corner = Instance.new('UICorner')
+		Corner.Parent = Object
+		Corner.Name = 'Corner'
+	end
+		
+	Corner.CornerRadius = Info.Corners
+	
+	if Alignment == nil or Alignment then
+		Align(Object,Info.Align)
+	end
+	
+	return Object
+end
+
+const function YtoX(Direction : string)
+	return Direction == 'Top' and 'Left' or Direction == 'Bottom' and 'Right' or Direction
+end
+
+const function Padding(Value : number | UDim)
+	return typeof(Value) == 'number' and UDim.new(0,Value) or UDim.new(0,Value.Offset)
+end
+
+const function List(Object : UIListLayout,Values : {[string] : any})
+	const Axis = Values.Direction == 'Y' and 'Vertical' or 'Horizontal'	
+	const Alignment = `{Axis}Alignment`
+	
+	Apply_Properties(Object,{
+		[Alignment] = Enum[Alignment][Values.Align],
+		['Wraps'] = Values.Wraps,
+		['Padding'] = Padding(Values.Padding)
+	})	
+	
+	return Object
+end
+
+const function Fonts(GuiObject : TextLabel?,FontFace : Font)
+	if Class(GuiObject) == 'Text' then
+		GuiObject.FontFace = FontFace
+	end
+end
+
+const function WaitForFrame(Amount : number)
+	for _ = 1, Amount do
+		RunService.RenderStepped:Wait()
+	end
+end
+
+function Input(Key : string,Call : () -> ())
+	if not Key or typeof(Call) ~= 'function' then return end
+	
+	Inputs[Key] = Call
+end
+
+function CallBack(Call : () -> (any),...)
+	if typeof(Call) == 'function' then
+		const Args = {...}
+		
+		return Call(unpack(Args))
+	end
+end
+
+-- [[ Meta Tables ]] --
+
+const Metatables = {}
+
+const Shared = {
+	'Enabled','Active','CallBack','Sound','Color'
+}
+
+function NewMeta(Title : string,newMeta : {}) : typeof({__index = {}})
+	setmetatable(newMeta,{
+		__index = {
+			Update = function(self,NewInfo)
+				self.Info = Build_Table(self.Info,NewInfo)
+				
+				for _, Property in Shared do
+					self[Property] = self.Info[Property]
+				end
+				
+				self.Active = self.Active == nil or self.Active
+				self.Key = self.Info.Input
+				
+				self.Render(self.Info)
+			end,
+			Lock = function(self)
+				self.Active = false
+			end,
+			UnLock = function(self)
+				self.Active = true
+			end,
+			Order = function(self,Order : number)
+				const Gui = self.Gui
+				const UI = (Gui and Gui.Ui) or self.Ui
+				
+				UI.LayoutOrder = Order or 0
+			end,
+		}
+	})
+	
+	newMeta.__index = newMeta
+	
+	if Title then
+		Metatables[Title] = newMeta	
+	end
+	
+	return newMeta
+end
+
+function GetMeta(Title : string) : typeof({__index = {}})
+	assert(Title,'Title Argument Is Missing For GetMeta')
+
+	return Metatables[Title] or {}
+end
+
+-- [[ Theme ]] --
+
+Theme.Determind(Assets)
+
+-- [[ Main Library ]] --
+
+const GerpUI = {
+	Themes = {}
+}
+
+function GerpUI:Theme(Name : string,Action : string,Palette : typeof(Theme.Theme())?)
+	const NotExist = not GerpUI.Themes[Name]
+	
+	if Action == 'Create' and NotExist then
+		GerpUI.Themes[Name] = Palette
+	elseif Action == 'Get' and NotExist then
+		warn(`Theme {Name} Doesnt Exist!`)
+		return
+	end
+	
+	return GerpUI.Themes[Name]
+end
+
+function GerpUI:Window(Info : typeof(Defaults.Window))
+	if getgenv().GerpUI then error('GerpUI: Window Already Exists!') return end
+	getgenv().GerpUI = true
+	
+	Info = Build_Table(Defaults.Window,Info)
+	
+	const Gui = Screen:Clone()
+	Gui.Parent = gethui()
+	Gui.Enabled = false
+	
+	const Ui = Gui:WaitForChild('Display')
+	
+	const LoadingUi = Ui:WaitForChild('Loading')
+	const Inputs = Ui:WaitForChild('Inputs')
+	const Empty = Ui:WaitForChild('Empty')
+	
+	const ButtonsUi = Inputs:WaitForChild('Background')
+	
+	const MainClip = Ui:WaitForChild('MainClip')
+	const TabClip = ButtonsUi:WaitForChild('Clip')
+
+	const self = setmetatable({},GetMeta('Window'))
+	
+	self.Screen = Gui
+	self.Tabs = {}
+	
+	self.Empty = true
+	self.Info = Info
+	
+	self.Gui = {
+		Ui = Ui,
+		Version = Ui:WaitForChild('Version'),
+		Tabs = Ui:WaitForChild('Tabs'),
+		Content = Ui:WaitForChild('Content'),
+		Title = Ui.Top:WaitForChild('Title'),
+		Credit = Ui.Top:WaitForChild('Author'),
+		Icon = Ui.Top:WaitForChild('Icon'),
+		Dragger = Ui:WaitForChild('Drag'),
+		Notifications = Gui:WaitForChild('Notifications'),
+		Image = MainClip:WaitForChild('Texture'),
+		TabImage = TabClip:WaitForChild('Texture'),
+		Loading = {
+			Ui = LoadingUi,
+			Icon = LoadingUi:WaitForChild('Icon'),
+			Title = LoadingUi:WaitForChild('Title'),
+			Description = LoadingUi:WaitForChild('Description'),
+		},
+		Buttons = {
+			Ui = Inputs:WaitForChild('Inputs'),
+			Background = ButtonsUi,
+		},
+		Empty = {
+			Ui = Empty,
+			Icon = Empty:WaitForChild('Icon'),
+			Text = Empty:WaitForChild('Title'),
+			Description = Empty:WaitForChild('Description'),
+		},
+	}
+	
+	for _, Button : ImageButton in self.Gui.Buttons.Ui:GetChildren() do
+		if not Button:IsA('ImageButton') then continue end
+
+		Icon(Button,{ID = Button.Name,Size = UDim2.fromOffset(25,25)},false)
+		
+		Button.MouseButton1Click:Connect(function()
+			self[Button.Name](self)
+		end)
+	end
+	
+	const Image = self.Gui.Image
+	const TabImage = self.Gui.TabImage
+
+	Image.AnchorPoint = Vector2.zero
+	TabImage.AnchorPoint = Vector2.zero
+
+	const function Sync()
+		const Full = self.Info.Background.Full
+		TabClip.Visible = Full
+
+		if not Full then
+			Image.Position = UDim2.fromScale(0,0)
+			Image.Size = UDim2.fromScale(1,1)
+		else
+			const AbsPos = MainClip.AbsolutePosition
+			const AbsSize = MainClip.AbsoluteSize
+			
+			const Top = math.min(AbsPos.Y,TabClip.AbsolutePosition.Y)
+
+			const Radius = Vector2.new(AbsPos.X,Top)
+			const Size = Vector2.new(AbsSize.X,AbsPos.Y + AbsSize.Y - Top)
+
+			Place(Image,MainClip,Radius,Size)
+			Place(TabImage,TabClip,Radius,Size)
+		end
+	end
+
+	for _, Clip : GuiObject in {MainClip,TabClip} do
+		Clip:GetPropertyChangedSignal('AbsolutePosition'):Connect(Sync)
+		Clip:GetPropertyChangedSignal('AbsoluteSize'):Connect(Sync)
+	end
+	
+	self.Render = function(NewInfo : typeof(Defaults.Window))
+		Apply_Properties(Ui,{
+			['AnchorPoint'] = NewInfo.AnchorPoint,
+			['BackgroundTransparency'] = NewInfo.Transparent and NewInfo.Transparency or 0,
+			['Size'] = NewInfo.Size,
+			['Position'] = NewInfo.Position
+		},WindowInfo)
+		
+		for _, GuiObject : TextLabel in Gui:QueryDescendants('GuiObject') do
+			Fonts(GuiObject,NewInfo.Font)
+		end
+		
+		for _, GuiObject : TextLabel in Assets:QueryDescendants('GuiObject') do
+			Fonts(GuiObject,NewInfo.Font)
+		end
+		
+		const MainRadius = {
+			['BottomLeftRadius'] = NewInfo.Corners,
+			['BottomRightRadius'] = NewInfo.Corners,
+			['TopLeftRadius'] = NewInfo.Corners,
+			['TopRightRadius'] = UDim.new(0,0)
+		}
+		
+		Apply_Properties(Ui.Corner,MainRadius,WindowInfo)
+		Apply_Properties(MainClip.Corner,MainRadius,WindowInfo)
+		
+		const TopRadius = {
+			['BottomLeftRadius'] = UDim.new(0,0),
+			['BottomRightRadius'] = UDim.new(0,0),
+			['TopLeftRadius'] = NewInfo.Corners,
+			['TopRightRadius'] = NewInfo.Corners
+		}
+		
+		Apply_Properties(ButtonsUi.Corner,TopRadius,WindowInfo)
+		Apply_Properties(TabClip.Corner,TopRadius,WindowInfo)
+
+		Icon(self.Gui.Icon,NewInfo.Icon,false)
+		Icon(self.Gui.Empty.Icon,NewInfo.Empty.Icon,false)
+		
+		NewInfo.Shadow.Color = NewInfo.Shadow.Color or Ui.BackgroundColor3
+		
+		Apply_Properties(self.Gui.Credit,NewInfo.Version)
+		Apply_Properties(Ui.Shadow,NewInfo.Shadow,WindowInfo)
+		
+		NewInfo.Background.ScaleType = NewInfo.Background.Full and Enum.ScaleType.Crop or NewInfo.Background.ScaleType
+		
+		Apply_Properties(self.Gui.Image,NewInfo.Background,WindowInfo)
+		Apply_Properties(self.Gui.TabImage,NewInfo.Background,WindowInfo)
+		Sync()
+		
+		for Index, GuiObject : TextLabel in self.Gui.Empty do
+			if Class(GuiObject) ~= 'Text' then continue end
+
+			GuiObject.Text = NewInfo.Empty[Index]
+		end
+		
+		self.Gui.Title.Text = NewInfo.Title
+		self.Gui.Credit.Text = NewInfo.Credit	
+		
+		self.Gui.Dragger.Enabled = NewInfo.Draggable.Enabled
+		self.Gui.Dragger.BoundingUI = Screen
+		
+		getgenv().ShowKey = NewInfo.ShowKey
+
+		self:Theme(NewInfo.Theme,getgenv().Tween)
+	end 
+	
+	self.Render(Info)
+	
+	-- [[ Loading Screen ]] --
+	
+	const Loading = Info.Loading
+	
+	const LoadingGui = self.Gui.Loading
+	LoadingGui.Image = self.Gui.Image:Clone()
+	
+	if Loading.Enabled then
+		-- TODO: Loading Screen
+
+		LoadingGui.Image.Parent = LoadingUi
+		Apply_Properties(LoadingGui.Image,Info.Background)
+	else
+		
+	end
+	
+	Visibility.Hide(self.Gui.Empty.Ui,false)
+	LoadingGui.Image:Destroy()
+	
+	-- [[ Render Delay ]]
+	
+	task.delay(Visibility.Duration,function()
+		Gui.Enabled = true
+		
+		task.wait(.5)
+		getgenv().Tween = true
+	end)
+	
+	getgenv().Window = self
+	
+	return self
+end
+
+function CreateTab(Window : typeof(GerpUI:Window()),Info : typeof(Defaults.Tab))
+	Info = Build_Table(Defaults.Tab,Info)
+	
+	const Ui = TabUI:Clone()
+	Ui.Parent = Window.Gui.Tabs
+	
+	const self = setmetatable({},GetMeta('Tab'))
+	
+	self.Gui = {
+		Ui = Ui,
+		Name = Ui:WaitForChild('Text'),
+		Icon = Ui:WaitForChild('Icon'),
+	}
+	
+	self.UI = Window.Gui.Content
+	self.Info = Info
+	
+	function self.Render(NewInfo : typeof(Info))	
+		self.Gui.Name.Text = NewInfo.Name
+		Icon(self.Gui.Icon,NewInfo.Icon,false)
+	end
+	
+	self:Update()
+	
+	self.Empty = true
+	self.Content = {}
+
+	Ui.MouseButton1Click:Connect(function()
+		self:Toggle()
+	end)
+
+	table.insert(Window.Tabs,self)
+	
+	if Info.Enabled then
+		Window.Screen:GetPropertyChangedSignal('Enabled'):Once(function()
+			self:Enable()
+		end)
+	end
+
+	return self
+end
+
+function CreateSection(Tab : typeof(CreateTab()),Info : typeof(Defaults.Section))
+	Info = Build_Table(Defaults.Section,Info)
+	Tab.Empty = false
+	
+	const Ui = SectionUI:Clone()
+	Ui.Parent = Tab.UI
+	
+	const Top = Ui:WaitForChild('Top')
+	
+	table.insert(Tab.Content,Ui)
+	
+	const self = setmetatable({},GetMeta('Section'))
+	self.Info = Info
+	
+	self.Gui = {
+		Ui = Ui,
+		Title = Top:WaitForChild('Title'),
+		Description = Top:WaitForChild('Description'),
+		Content = Ui:WaitForChild('Bottom')
+	}
+	
+	function self.Render(NewInfo : typeof(Info))
+		Apply_Properties(self.Gui.Title,NewInfo.Name)
+		Apply_Properties(self.Gui.Description,NewInfo.Description)
+		
+		List(self.Gui.Content.List,NewInfo)
+		Top.List.HorizontalAlignment = Enum.HorizontalAlignment[YtoX(NewInfo.Align)]
+	end
+	
+	self:Update()
+	
+	-- [[ Hide Content Incase Tab Isnt Enabled At RunTime ]] --
+	
+	const function Hide_()
+		WaitForFrame(1)
+		
+		if getgenv().Window.Empty then
+			Ui:RemoveTag('Hidden')
+			
+			Visibility.Hide(Ui,false)
+		end
+	end
+	
+	Hide_()
+	
+	self.Gui.Content.ChildAdded:Connect(Hide_)
+		
+	return self
+end
+
+NewMeta('Window',{
+	Theme = function(self : typeof(GerpUI:Window()),Name : string,Tween : boolean)
+		assert(Name,'Missing Theme Name')
+		
+		self.Color = Name
+		
+		const Palette = Theme.Theme(
+			self.Screen,GerpUI:Theme(Name,'Get'),
+			(Tween or Tween == nil) and ThemeInfo
+		)
+		
+		self.Palette = Palette
+	end,
+	Minimize = function(self : typeof(GerpUI:Window()))
+		Visibility.Hide(self.Screen)
+	end,
+	Show = function(self : typeof(GerpUI:Window()))
+		Visibility.Show(self.Screen)
+		
+		task.delay(Visibility.Duration,function()
+			WaitForFrame(3)
+			
+			for _, Tab : typeof(CreateTab()) in self.Tabs do
+				if Tab.Enabled then continue end
+				
+				Visibility.Hide(Tab.Empty and self.Gui.Empty.Ui or Tab.Content,false)
+			end
+		end)
+	end,
+	Maximize = function(self : typeof(GerpUI:Window()))
+		-- TODO
+	end,
+	Close = function(self : typeof(GerpUI:Window()))
+		-- TODO
+	end,
+	Notify = function(self : typeof(GerpUI:Window()),Info : typeof(Defaults.Notify))
+		Info = Build_Table(Defaults.Notify,Info)
+		
+		const Notifications : Frame = self.Gui.Notifications
+		const Frame = Instance.new('Frame')
+		
+		Apply_Properties(Frame,{
+			['Name'] = 'Temp_',
+			['AutomaticSize'] = Enum.AutomaticSize.Y,
+			['Size'] = UDim2.fromScale(1,0),
+			['Transparency'] = 1,
+			['Visible'] = false,
+			['Parent'] = Notifications
+		})
+		
+		const Ui = NotifyUI:Clone()
+		
+		Ui.Title.Text = Info.Title
+		Ui.Content.Text = Info.Message
+		
+		Ui.Visible = false
+		Ui.Parent = Frame
+		
+		WaitForFrame(2)
+		
+		const AbsSize = Ui.AbsoluteSize
+		const AbsPos = Ui.AbsolutePosition
+		
+		Ui.Position = UDim2.fromScale(1.2,0)
+		
+		Frame.Visible = true
+		Frame.AutomaticSize = Enum.AutomaticSize.None
+		
+		const Tween = #Notifications:GetChildren() - 1 > 1
+		
+		Apply_Properties(Frame,{
+			Size = UDim2.fromOffset(AbsSize.X,AbsSize.Y)
+		},Tween and RiseInfo)
+		
+		if Tween then
+			task.wait(RiseInfo.Time)
+		end
+		
+		WaitForFrame(1)
+		
+		Frame.AutomaticSize = Enum.AutomaticSize.Y
+		
+		Apply_Properties(Ui,{
+			['Position'] = UDim2.fromScale(0,0),
+			['Visible'] = true
+		},NotifyInfo)
+		
+		task.wait(Info.Lifetime)
+		
+		Visibility.Hide(Frame,true)
+		
+		task.wait(Visibility.Duration)
+		
+		Frame:Destroy()
+	end,
+	Tab = CreateTab,
+})
+
+NewMeta('Tab',{
+	Enable = function(self : typeof(CreateTab()))
+		if self.Enabled or not self.Active then return end
+		self.Enabled = true
+
+		for Name, Ui : GuiObject in self.Gui do
+			if Name == 'Ui' then continue end
+			
+			Ui:AddTag(self.Color and 'Override' or 'Light')
+
+			Apply_Properties(Ui,{
+				['Color'] = self.Color or getgenv().Window.Palette.Bar.Fill.Color
+			},TabInfo)
+		end
+		
+		local Found = false
+
+		for _, Tab : typeof(self) in getgenv().Window.Tabs do
+			if Tab == self then
+				continue
+			end
+			
+			if Tab.Enabled then
+				Found = true
+			end
+
+			Tab:Disable()
+		end
+		
+		getgenv().Window.Empty = false
+		
+		if Found then
+			task.wait(Visibility.Duration)
+		end
+		
+		self.UI.CanvasPosition = Vector2.new(0,0)
+		Visibility.Show(self.Empty and getgenv().Window.Gui.Empty.Ui or self.Content)
+	end,
+	Disable = function(self : typeof(CreateTab()))
+		if not self.Enabled or not self.Active then return end
+		self.Enabled = false
+
+		for Name, Ui : GuiObject in self.Gui do
+			if Name == 'Ui' then continue end
+			
+			Ui:RemoveTag('Override')
+			Ui:RemoveTag('Light')
+
+			Apply_Properties(Ui,{
+				['Color'] = getgenv().Window.Palette.Main[Ui.Name].Color
+			},TabInfo)
+		end
+
+		if self.Empty then
+			for _, Tab : typeof(self) in getgenv().Window.Tabs do
+				if Tab ~= self and Tab.Enabled and Tab.Empty then
+					return
+				end
+			end
+		end
+
+		Visibility.Hide(self.Empty and getgenv().Window.Gui.Empty.Ui or self.Content)
+		getgenv().Window.Empty = true
+	end,
+	Toggle = function(self : typeof(CreateTab()))
+		if not self.Active then return end
+		
+		self[self.Enabled and 'Disable' or 'Enable'](self)
+	end,
+	Section = CreateSection,
+})
+
+NewMeta('Section',{
+	Space = function(Section : typeof(CreateSection()),Space)
+		Space = Space <= 0 and 1 or Space or 1
+		
+		const Ui = AreaUI:Clone()
+		Ui.Parent = Section.Gui.Content
+		
+		const self = {}
+		self.Ui = Ui
+		
+		self.Render = function(NewSpace)
+			Ui.Size = UDim2.new(1,0,0,40 * NewSpace)
+		end
+		
+		self.Render(Space)
+		
+		self.Visible = function(Bool : boolean)
+			Ui.Visible = Bool == nil or Bool
+		end
+		
+		return self
+	end,
+	Button = function(Section : typeof(CreateSection()),Info : typeof(Defaults.Button))
+		Info = Build_Table(Defaults.Button,Info)
+		
+		const Ui = ButtonUI:Clone()
+		Ui.Parent = Section.Gui.Content
+		
+		const self = setmetatable({},GetMeta('Button'))
+		self.Info = Info
+		self.Ui = Ui
+
+		function self.Click()
+			if not self.Active then return end
+
+			if self.Sound.Enabled then
+				Sound.Play(self.Sound.Sound)
+			end
+
+			CallBack(self.CallBack)
+		end
+		
+		self.Render = function(NewInfo : typeof(Info))
+			Ui.Size = NewInfo.Size
+			
+			const Pad = Padding(NewInfo.Padding / 2)
+			
+			Apply_Properties(Ui.Padding,{
+				['PaddingLeft'] = Pad,
+				['PaddingRight'] = Pad
+			})
+			
+			Icon(Ui.Icon,NewInfo.Icon)
+			Ui.Title.Text = NewInfo.Name
+			
+			Ui.Corner.CornerRadius = NewInfo.Corners
+			Ui.List.Padding = Padding(NewInfo.Space)
+
+			Input(NewInfo.Input,self.Click)
+		end
+	
+		self:Update()
+		
+		Ui.MouseButton1Click:Connect(self.Click)	
+		
+		return self
+	end,
+	Toggle = function(Section : typeof(CreateSection()),Info : typeof(Defaults.Toggle))
+		Info = Build_Table(Defaults.Toggle,Info)
+		
+		const Ui = ToggleUI:Clone()
+		Ui.Parent = Section.Gui.Content
+		
+		const Toggle = Ui:WaitForChild('Toggle')
+		
+		const self = setmetatable({},GetMeta('Toggle'))
+		self.Info = Info
+		
+		self.Gui = {
+			Ui = Ui,
+			Title = Ui:WaitForChild('Title'),
+			Icon = Ui:WaitForChild('Icon'),	
+			Toggle = Toggle,
+			Glow = Toggle:WaitForChild('Glow'),
+			Circle = Toggle:WaitForChild('Click'),
+		}
+		
+		function self.Click()
+			if not self.Active then return end
+
+			if self.Sound.Enabled then
+				Sound.Play(self.Sound.Sound)
+			end
+
+			self:Toggle()
+		end
+		
+		self.Render = function(NewInfo : typeof(Info))
+			Ui.Size = NewInfo.Size
+			
+			const Pad = Padding(NewInfo.Padding / 2)
+
+			Apply_Properties(Ui.Padding,{
+				['PaddingLeft'] = Pad,
+				['PaddingRight'] = Pad
+			})
+
+			Icon(Ui.Icon,NewInfo.Icon)
+			Ui.Title.Text = NewInfo.Name
+			
+			Ui.Corner.CornerRadius = NewInfo.Corners
+			Ui.List.Padding = Padding(NewInfo.Space)
+			
+			Align(Ui.Toggle,NewInfo.Align)
+
+			self.Colors = NewInfo.Colors
+			self.Glow = NewInfo.Glows
+			self.Key = NewInfo.Input
+			
+			const Glow = self.Glow and .3 or 1
+			
+			self.Gui.Glow:SetAttribute('Transparency',Glow)
+			
+			Input(NewInfo.Input,self.Click)
+			
+			Apply_Properties(self.Gui.Glow,{
+				['Transparency'] = Glow
+			},ThemeInfo)
+			
+			if self.Gui.Glow.Transparency > .4 then
+				self.Gui.Glow.Enabled = self.Glow
+			else
+				task.delay(ThemeInfo.Time,function()
+					self.Gui.Glow.Enabled = self.Glow
+				end)
+			end
+		end
+
+		self:Update()
+		
+		Ui.Toggle.MouseButton1Click:Connect(self.Click)
+		
+		self.Enabled = not self.Enabled
+		self:Toggle(false)
+
+		return self
+	end,
+	Label = function(Section : typeof(CreateSection()),Info : typeof(Defaults.Label))
+		Info = Build_Table(Defaults.Label,Info)
+
+		const Ui = LabelUI:Clone()
+		Ui.Parent = Section.Gui.Content
+
+		const self = setmetatable({},GetMeta('Label'))
+		
+		self.Info = Info
+		self.Ui = Ui
+
+		self.Render = function(NewInfo : typeof(Info))
+			if not self.Active then return end
+			
+			Ui.Size = NewInfo.Size
+
+			const Pad = Padding(NewInfo.Padding / 2)
+
+			Apply_Properties(Ui.Padding,{
+				['PaddingLeft'] = Pad,
+				['PaddingRight'] = Pad
+			})
+
+			Icon(Ui.Icon,NewInfo.Icon)
+			self.Ui.Title.Text = NewInfo.Name
+
+			Ui.Corner.CornerRadius = NewInfo.Corners
+			Ui.List.Padding = Padding(NewInfo.Space)
+		end
+
+		self:Update()
+
+		return self
+	end,
+	Progress = function(Section : typeof(CreateSection()),Info : typeof(Defaults.Progress))
+		Info = Build_Table(Defaults.Progress,Info)
+
+		const Ui = ProgressUI:Clone()
+		Ui.Parent = Section.Gui.Content
+		
+		const Bar = Ui:WaitForChild('Bar')
+		
+		const self = setmetatable({},GetMeta('Progress'))
+		self.Info = Info
+		
+		self.Gui = {
+			Ui = Ui,
+			Icons = {
+				Min = Ui:WaitForChild('Min'),
+				Max = Ui:WaitForChild('Max'),
+				Icon = Ui:WaitForChild('Icon'),
+			},
+			Bar = Bar,
+			Fill = Bar:WaitForChild('Fill'),
+			Value = Bar:WaitForChild('Value')
+		}
+		
+		self.Render = function(NewInfo : typeof(Defaults.Progress))
+			Ui.Size = NewInfo.Size
+			
+			for Name : string, I in NewInfo.Icons do
+				Icon(Ui[Name],I,Name ~= 'Icon')
+			end
+			
+			Ui.Title.Text = NewInfo.Name
+			Ui.Corner.CornerRadius = NewInfo.Corners
+			
+			if NewInfo.Color then
+				self.Gui.Fill:AddTag('Override')
+			end
+			
+			for Value : string, Amount : number in NewInfo.Values do
+				self[Value] = Amount
+			end
+			
+			if self.Max < self.Min then
+				error('Progress.Max Should Be Bigger Than Progress.Min')
+			end
+			
+			self.Suffix = string.len(NewInfo.Suffix) == 1 and NewInfo.Suffix or ` {NewInfo.Suffix}`
+			self.Suffix = self.Suffix or ''
+			
+			self.Range = self.Max - self.Min
+			
+			Apply_Properties(self.Gui.Fill,{
+				['Color'] = NewInfo.Color or getgenv().Window.Palette.Bar.Fill.Color
+			},FillInfo)		
+			
+			self:Set()
+		end
+
+		self:Update()
+
+		return self
+	end,
+	Slider = function(Section : typeof(CreateSection()),Info : typeof(Defaults.Slider))
+		Info = Build_Table(Defaults.Slider,Info)
+
+		const Ui = SliderUI:Clone()
+		Ui.Parent = Section.Gui.Content
+		
+		const Bar = Ui:WaitForChild('Bar')
+		const Slider : ImageButton = Bar:WaitForChild('Slider')
+
+		const self = setmetatable({},GetMeta('Slider'))
+		
+		self.Info = Info
+		self.Dragging = false
+
+		self.Gui = {
+			Ui = Ui,
+			Icons = {
+				Min = Ui:WaitForChild('Min'),
+				Max = Ui:WaitForChild('Max'),
+				Icon = Ui:WaitForChild('Icon'),
+			},
+			Bar = Bar,
+			Fill = Bar:WaitForChild('Fill'),
+			Slider = Slider,
+			Value = Slider:WaitForChild('Value')
+		}
+		
+		self.Render = function(NewInfo : typeof(Defaults.Slider))
+			Ui.Size = NewInfo.Size
+
+			for Name : string, I in NewInfo.Icons do
+				Icon(Ui[Name],I,Name ~= 'Icon')
+			end
+
+			Ui.Title.Text = NewInfo.Name
+			Ui.Corner.CornerRadius = NewInfo.Corners
+
+			if NewInfo.Color then
+				self.Gui.Fill:AddTag('Override')
+			end
+
+			for Value : string, Amount : number in NewInfo.Values do
+				self[Value] = Amount
+			end
+
+			if self.Max <= self.Min then
+				error('Progress.Max Should Be Bigger Than Progress.Min')
+			end
+
+			self.Suffix = string.len(NewInfo.Suffix) == 1 and NewInfo.Suffix or ` {NewInfo.Suffix}`
+			self.Suffix = self.Suffix or ''
+			
+			self.Range = self.Max - self.Min
+			self.Step = NewInfo.Step or 1
+			
+			self.Escaped = self.Suffix:gsub('([%^%$%(%)%%%.%[%]%*%+%-%?])', '%%%1') or self.Suffix
+			
+			Apply_Properties(self.Gui.Fill,{
+				['Color'] = NewInfo.Color or getgenv().Window.Palette.Bar.Fill.Color
+			},FillInfo)		
+
+			self:Set(false,false)
+		end
+		
+		self:Update()
+		
+		self.Gui.Value.FocusLost:Connect(function(Enter)
+			if not Enter or not self.Active then return end
+			
+			self:Set(self.Gui.Value.Text)
+		end)
+		
+		function self.Drag(X : number,Tween : boolean)
+			if not self.Active then return end
+
+			self:Set(self.Min +
+				math.clamp(Math.Alpha(X - Bar.AbsolutePosition.X,Bar.AbsoluteSize.X),0,1)
+				* self.Range,true,Tween)
+		end
+
+		const function Drag(Inp : InputObject,Tween : boolean)
+			if not self.Active or self.Dragging == Inp then return end
+
+			if Inp.UserInputType ~= Enum.UserInputType.MouseButton1
+				and Inp.UserInputType ~= Enum.UserInputType.Touch then
+				return
+			end
+
+			getgenv().Drag = self
+			self.Dragging = Inp
+			getgenv().Window.Gui.Content.ScrollingEnabled = false
+
+			self.Drag(Inp.Position.X,Tween)
+		end
+
+		Slider.InputBegan:Connect(function(Inp)
+			Drag(Inp,false)
+		end)
+		
+		Bar.InputBegan:Connect(Drag)
+
+		return self
+	end,	
+	Input = function(Section : typeof(CreateSection()),Info : typeof(Defaults.Input))
+		Info = Build_Table(Defaults.Input,Info)
+
+		const Ui = InputUI:Clone()
+		const Box = Ui:WaitForChild('Input')
+		
+		const self = setmetatable({},GetMeta('Input'))
+
+		self.Info = Info
+		self.Gui = {
+			Ui = Ui,
+			Box = Box
+		}
+		
+		self.Render = function(NewInfo : typeof(Defaults.Input))
+			Ui.Size = NewInfo.Size
+
+			Apply_Properties(Ui.Padding,{
+				['PaddingLeft'] = Padding(NewInfo.Padding / 2),
+				['PaddingRight'] = Padding(NewInfo.Padding / (NewInfo.Icon.Visible and 1.6 or 2))
+			})
+
+			Icon(Ui.Icon,NewInfo.Icon)
+			
+			Apply_Properties(Box,{
+				['Text'] = NewInfo.Name or '',
+				['PlaceholderText'] = NewInfo.PlaceHolder,
+				['ClearTextOnFocus'] = NewInfo.Clear,
+				['TextEditable'] = self.Active
+			})
+
+			Ui.Corner.CornerRadius = NewInfo.Corners
+			Ui.List.Padding = Padding(NewInfo.Space)
+		end
+
+		self:Update()
+		
+		Box.FocusLost:Connect(function(Enter)
+			if not Enter or not self.Active then return end
+			
+			self:Change()
+		end)
+
+		Ui.Parent = Section.Gui.Content
+
+		return self
+	end,	
+	Object = function(Section : typeof(CreateSection()),Info : typeof(Defaults.Object))
+		Info = Build_Table(Defaults.Object,Info)
+
+		const Ui = ObjectUI:Clone()
+		Ui.Parent = Section.Gui.Content
+		
+		const View =  Ui:WaitForChild('View')
+		const Button = View:WaitForChild('Button')
+
+		const self = setmetatable({},GetMeta('Button'))
+
+		self.Info = Info
+		self.Gui = {
+			Ui = Ui,
+			Title = Ui:WaitForChild('Title'),
+			World = View:WaitForChild('World'),
+			Camera = View:WaitForChild('Camera'),
+		}
+		
+		function self.Drag(X : number,_,Y : number)
+			if not self.Active or not self.Info.Orientatable then return end
+			
+			const CF = self.Gui.Camera.CFrame
+			const Direction = Math.Direction(self.Center,CF)
+
+			self.Gui.Camera.CFrame = CFrame.lookAt(self.Center + CFrame.fromEulerAnglesYXZ(
+				-math.clamp(math.asin(math.clamp(Direction.Y,-1,1))
+					+ (Y - self.Last.Y) * .008,math.rad(-80),math.rad(80)),
+				math.atan2(Direction.X,Direction.Z) - (X - self.Last.X) * .008,
+				0
+				) * Vector3.new(0,0,Math.Distance(self.Center,CF)),self.Center)
+			
+			self.Last = Vector2.new(X,Y)
+		end
+		
+		function self.Fit(Direction : Vector3)	
+			const Half = math.rad(self.Gui.Camera.FieldOfView / 2)
+
+			self.Gui.Camera.CFrame = CFrame.lookAt(self.Center + Direction.Unit * (
+				self.Box.Magnitude / (self.Scale * 2)
+					/ math.sin(math.min(Half,math.atan(math.tan(Half) * (View.AbsoluteSize.Y > 0 and View.AbsoluteSize.X > 0
+						and View.AbsoluteSize.X / View.AbsoluteSize.Y or 1))))
+				),self.Center)
+		end
+		
+		self.Render = function(NewInfo : typeof(Defaults.Object))
+			const Render = NewInfo.Render
+			
+			for _, Obj in self.Gui.World:GetChildren() do
+				Obj:Destroy()
+			end
+			
+			if local Object = Render.Object then
+				Object = Object:Clone()
+				Object.Parent = self.Gui.World
+
+				self.Object = Object
+			else
+				error('Missing Rendering Object')
+			end
+			
+			self.Scale = Render.Scale
+			
+			if self.Gui.World:GetScale() ~= Render.Scale then
+				self.Gui.World:ScaleTo(Render.Scale)
+			end
+			
+			Ui.Size = NewInfo.Size
+
+			const Pad = Padding(NewInfo.Padding)
+
+			Apply_Properties(Ui.Padding,{
+				['PaddingLeft'] = Pad,
+				['PaddingRight'] = Pad,
+				['PaddingTop'] = Pad,
+				['PaddingBottom'] = Pad
+			})
+
+			Ui.Title.Text = NewInfo.Title
+			Ui.Corner.CornerRadius = NewInfo.Corners
+		
+			if not NewInfo.KeepLighting then
+				for _, Light : PostEffect | Sky in View:GetChildren() do
+					if not Light:IsA('PostEffect') and not Light:IsA('Sky') then continue end
+
+					Light:Destroy()
+				end
+			end
+			
+			if const Lighting = Render.Lighting then
+				for _, Light in Lighting do
+					Light.Parent = View
+				end
+			end
+
+			View.Size = Render.Size
+			View.CurrentCamera = self.Gui.Camera
+
+			self.Object:PivotTo(Render.Orientation == 'Auto' and Origin or Origin * Render.Orientation)
+			
+			const Model = self.Object:IsA('Model')
+			
+			self.Center = Math.Vector3(Model and self.Object:GetBoundingBox() or self.Object)
+			self.Box = Model and select(2,self.Object:GetBoundingBox()) or self.Object.Size	
+			
+			if Render.Orientation == 'Auto' then
+				self.Fit(Vector3.new(0,.25,-.5))
+			else
+				self.Gui.Camera.CFrame = Render.CFrame
+			end
+		end
+
+		self:Update()
+		
+		self.Last = Vector2.zero
+		self.Drag(0,nil,0)
+		
+		Button.InputBegan:Connect(function(Inp)
+			if not self.Active or not self.Info.Orientatable then return end
+
+			if Inp.UserInputType ~= Enum.UserInputType.MouseButton1
+				and Inp.UserInputType ~= Enum.UserInputType.Touch then
+				return
+			end
+
+			getgenv().Drag = self
+			self.Dragging = Inp
+			self.Last = Vector2.new(Inp.Position.X,Inp.Position.Y)
+			getgenv().Window.Gui.Content.ScrollingEnabled = false
+		end)
+
+		return self
+	end,
+})
+
+NewMeta('Progress',{
+	Set = function(self,Amount : number)
+		Amount = math.clamp(Amount or self.Default,self.Min,self.Max)
+		if Amount == self.Value then return end
+		
+		Apply_Properties(self.Gui.Fill,{
+			Size = UDim2.fromScale(Math.Alpha(Amount,self.Range),1)
+		},FillInfo)
+
+		self.Gui.Value.Text = `{Amount}{self.Suffix or ''}`
+		self.Value = Amount
+	end,
+	Get = function(self)
+		return self.Value
+	end,
+})
+
+NewMeta('Slider',{
+	Set = function(self,Amount : string | number,Call : boolean,Tween : boolean)
+		if typeof(Amount) == 'string' then
+			Amount = tonumber((Amount:gsub(self.Escaped,''))) or self.Value
+		end
+		
+		Tween = (Tween == nil or Tween) and FillInfo
+		
+		Amount = tonumber(string.format('%.10g',self.Min + math.clamp(
+			math.floor(((Amount or self.Default) - self.Min) / self.Step + .5),
+			0,math.floor(self.Range / self.Step + 1e-6)
+			) * self.Step))
+
+		Apply_Properties(self.Gui.Slider,{
+			Position = UDim2.fromScale(Math.Alpha(Amount - self.Min,self.Range),.5)
+		},Tween)
+
+		Apply_Properties(self.Gui.Fill,{
+			Size = UDim2.fromScale(Math.Alpha(Amount - self.Min,self.Range),1)
+		},Tween)
+
+		self.Gui.Value.Text = `{Amount}{self.Suffix}`
+
+		if (Call == nil or Call) and Amount ~= self.Value then
+			task.defer(CallBack,self.CallBack,Amount)
+		end
+
+		self.Value = Amount
+	end,
+	Get = function(self)
+		return self.Value
+	end,
+})
+
+NewMeta('Toggle',{
+	Toggle = function(self,Call : boolean)
+		if not self.Active then return end
+		
+		Call = Call == nil or Call
+		
+		self[self.Enabled and 'Disable' or 'Enable'](self,Call)
+		
+		if Call then
+			CallBack(self.CallBack.Call,self.Enabled)
+		end
+	end,
+	Enable = function(self,Call : boolean)
+		Call = Call == nil or Call
+
+		if (self.Enabled and getgenv().Tween) or not self.Active then return end
+		self.Enabled = true
+		
+		Apply_Properties(self.Gui.Circle,{
+			['Position'] = UDim2.fromScale(1,.5)
+		},ClickInfo)
+		
+		const Color = self.Colors.On
+
+		self.Gui.Toggle[Color and 'AddTag' or 'RemoveTag'](self.Gui.Toggle,'Override')
+		
+		const Main = Color or getgenv().Window.Palette.Toggle.On
+
+		Apply_Properties(self.Gui.Toggle,{
+			['BackgroundColor3'] = Main
+		},ToggleInfo)
+		
+		if self.Glow then
+			Apply_Properties(self.Gui.Glow,{
+				['Color'] = Main
+			},ToggleInfo)
+		end
+		
+		if Call then
+			CallBack(self.CallBack.Enabled)
+		end
+	end,
+	Disable = function(self,Call : boolean)
+		if (not self.Enabled and getgenv().Tween) or not self.Active then return end
+		self.Enabled = false
+		
+		Apply_Properties(self.Gui.Circle,{
+			['Position'] = UDim2.fromScale(0,.5)
+		},ClickInfo)
+		
+		const Color = self.Colors.Off
+		
+		self.Gui.Toggle[Color and 'AddTag' or 'RemoveTag'](self.Gui.Toggle,'Override')
+		
+		const Main = Color or getgenv().Window.Palette.Toggle.Off
+
+		Apply_Properties(self.Gui.Toggle,{
+			['BackgroundColor3'] = Main
+		},ToggleInfo)
+
+		if self.Glow then
+			Apply_Properties(self.Gui.Glow,{
+				['Color'] = Main
+			},ToggleInfo)
+		end
+		
+		if Call then
+			CallBack(self.CallBack.Disabled)
+		end
+	end,
+})
+
+NewMeta('Label',{
+	Title = function(self,Text : string)
+		self.Ui.Title.Text = Text
+	end,
+})
+
+NewMeta('Input',{
+	Change = function(self,Text : string)
+		if self.Sound.Enabled then
+			Sound(self.Sound.Sound)
+		end
+		
+		const Box =	self.Gui.Box
+		
+		if Text then
+			Box.Text = Text
+		end
+		
+		self.Value = Box.Text
+
+		CallBack(self.CallBack,Box.Text)
+	end,
+	Get = function(self)
+		return self.Value
+	end,
+})
+
+NewMeta('Button',{})
+
+UserInputService.InputBegan:Connect(function(Inp,GPE)
+	if GPE then return end
+
+	if Inp.KeyCode.Name == getgenv().ShowKey then
+		getgenv().Window:Show()
+	elseif const Call = Inputs[Inp.KeyCode.Name] then
+		CallBack(Call)
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(Inp)
+	if const Drag = getgenv().Drag then
+		if Inp == Drag.Dragging or Inp.UserInputType == Enum.UserInputType.MouseMovement
+			and Drag.Dragging.UserInputType == Enum.UserInputType.MouseButton1 then
+
+			Drag.Drag(Inp.Position.X,false,Inp.Position.Y)
+		end
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(Inp)
+	if const Drag = getgenv().Drag then
+		if Inp == Drag.Dragging or Inp.UserInputType == Enum.UserInputType.MouseButton1
+			and Drag.Dragging.UserInputType == Enum.UserInputType.MouseButton1 then
+
+			getgenv().Drag.Dragging = false
+			getgenv().Drag = nil
+			getgenv().Window.Gui.Content.ScrollingEnabled = true
+		end
+	end
+end)
+
+return GerpUI
