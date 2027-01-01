@@ -83,7 +83,7 @@ const Mouse = Player:GetMouse()
 const Assets = FileSystem.rbxm({
 	path = `GerpUI/Assets.rbxm`,
 	Parent = ReplicatedStorage,
-	Link = 'https://github.com/tomdagoat-bot/New-Generation/raw/refs/heads/GerpUI/Assets.rbxm',
+	Link = 'https://github.com/tomdagoat-bot/New-Generation/raw/refs/heads/main/Assets.rbxm',
 })
 
 const Objects = Assets:WaitForChild('Objects')
